@@ -3,7 +3,8 @@
 // Flags: --in (box given in inches) · --g <grams> (dead weight) · --air · --tier <id> · --ref <order_number>
 //        --unverified (owner said ship an untagged COD order) · --force (skip the soft stops, says which)
 //        --bad-address-ok (the final say on a Bad Address order whose address is incomplete:
-//                          the owner, or Zahra for her own bookings - warn and ask first)
+//                          the owner, or the logistics desk's explicit "confirm" after being
+//                          warned and told to check with the owner - logistics/CLAUDE.md §3)
 // Procedure and reasons: XPRESSBEES-API.md Part A.
 import fs from 'fs';
 import {token,mk} from './lib.mjs';

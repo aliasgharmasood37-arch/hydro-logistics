@@ -67,12 +67,17 @@ whoever makes the calls — that is you.** Nothing automated ever writes or clea
 customer, take the real address, and type it into the sheet. It goes onto the order by itself at
 2pm and 10pm. Do not retype the address onto the order yourself.
 
-Booking one of these before the address is fixed is **your decision** — Claude will stop, show
-you what is missing and what a failed delivery costs, and wait for your yes. The cheap move is
-almost always the phone call first.
+Booking one of these before the address is fixed needs **Ali's OK** — Claude will stop, show
+you what is missing and what a failed delivery costs, give its advice, and book only when you
+reply **confirm**. The cheap move is almost always the phone call first.
 
 Your three columns on each: `Called?`, the reason or outcome, and the action. Fill them in as
 you go — they are the only record that a call happened.
+
+**New rows come to you on Telegram too.** Whenever either sheet gains a row, **@Hydro_Ndr_bot**
+sends a short digest to you and to Ali. Open @Hydro_Ndr_bot and press **Start** once — Telegram
+does not let a bot write to anyone who has not, so until you do, nothing reaches you. It will
+not answer the Start — that is normal; the bot only reports and takes no commands.
 
 ---
 

@@ -1,11 +1,11 @@
 Hydro Customs · logistics desk folder
-Generated 2026-10-22 by scripts/make-handover.mjs in the main project.
+Generated 2026-11-03 by scripts/make-handover.mjs in the main project.
 
 This folder is GENERATED. Do not edit the scripts in it - a fix made here is lost the next
 time it is rebuilt, and the main project will not have it. Ask Ali to re-run:
     node scripts/make-handover.mjs --go
 
-Commands she runs:
+Commands the desk runs:
     node scripts/xb-book.mjs
     node scripts/xb-quote.mjs
     node scripts/xb-cancel.mjs

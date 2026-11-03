@@ -1,6 +1,6 @@
 # The day
 
-Written for: Zahra. This is the running order. Everything in it is explained in the other
+Written for: whoever runs the shipping desk. This is the running order. Everything in it is explained in the other
 files; this one is just *when*.
 
 ---
@@ -28,8 +28,18 @@ Change nothing else in the file — the **SKU** column is what ties your count t
 **Reply to that email with the filled file attached**, to **aliasgharmasood37@gmail.com**.
 (Or send the file to **@Hydro_AWB_bot** on Telegram, if you have the bot — same result.)
 
+> **Both only work once Ali has added you.** The email reply is picked up only from an address
+> he has set up, and the bot takes a filled file only from a Telegram account he has added. If
+> you are new to the desk and nothing comes back, that is why — send the file to Ali until he
+> has added you.
+
 Within a minute or two you get the **response sheet** back by email, and Ali gets it on
 Telegram too.
+
+> **One filled file per morning.** Ali can now send the sheet back himself as well (from
+> 2026-10-23), and whichever file arrives **last** is the one the bot works from. So if you
+> have both filled a copy, agree who is sending it — two submissions do not add up, the
+> second replaces the first.
 
 ## 3. Read the response sheet
 
@@ -44,7 +54,7 @@ Sections, in this order:
 | **MULTIPACK — parts ready, COD not verified** | As above, but the call has to happen first |
 | **MULTIPACK ADVICE — make these parts** | The orders that are only a part or two short, closest first, with `→ MAKE 2 x winglet` lines. **This is what to tell the workshop to build next** — each one releases a whole paid order |
 | **SHORT — waiting on stock** | Single-item orders with the part not made yet |
-| **⚠ BAD ADDRESS** | The address is known to be incomplete. Ring and fix it first; if you decide to ship anyway, Claude will spell out the cost and ask you to confirm — `CLAUDE.md` §3 |
+| **⚠ BAD ADDRESS** | The address is known to be incomplete. Ring and fix it first. If you ask to ship it anyway, Claude will spell out the cost, give its advice, tell you to check with Ali, and book only when you reply **confirm** — `CLAUDE.md` §3 |
 | **TOTALS** | Freight and COD for the whole list |
 
 ## 4. Book them

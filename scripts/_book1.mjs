@@ -8,8 +8,8 @@ import {gapi} from './gsheet.mjs';
 // Needed to re-book an order whose old waybill died as X-PNP (never handed over, freight
 // already refunded): create.json refuses the original ref with "Duplicate order id", and the
 // established replacement form is <order>-R. See memory rebooking-a-cancelled-awb.
-// --bad-address-ok is, since 2026-10-22, the owner OR Zahra on the logistics desk (warn and
-// ask first - logistics/CLAUDE.md section 3). It was the owner's final say on an order carrying the `Bad Address` tag whose
+// --bad-address-ok is, since 2026-11-03, the owner OR the logistics desk's explicit "confirm"
+// after being warned and told to check with the owner (logistics/CLAUDE.md section 3). It was the owner's final say on an order carrying the `Bad Address` tag whose
 // address does not score complete. Without it this script refuses to book one. The tag alone
 // never blocks: 4 of the 45 tagged orders have complete addresses, and the tag cannot be
 // cleared - an app on the store re-applies it within seconds. See playbooks/AWB.md §2a.

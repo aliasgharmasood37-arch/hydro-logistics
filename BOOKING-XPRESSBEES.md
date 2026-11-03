@@ -46,9 +46,10 @@ on a cancelled order, on an **Amazon** order (those ship through Amazon Easy Shi
 sends the parcel twice), and on an order that **already carries a tracking number**.
 
 **2 · COD has to be verified.** Fully paid, part-paid (the ₹49/₹99 token received), or tagged
-`✅ COD-Verified` / `COD Verified by Call`. An untagged COD order **stops** and asks you. Shipping it
-anyway is your call, but an unconfirmed COD parcel is the most likely one to come straight
-back as an RTO — the confirmation call is cheaper than the return freight.
+`✅ COD-Verified` / `COD Verified by Call`. An untagged COD order **stops**. Claude's advice will be not
+to send it yet: an unconfirmed COD parcel is the most likely one to come straight back as an
+RTO, and the confirmation call is cheaper than the return freight. Check with Ali; if he says
+ship it, reply **confirm** and it books with `--unverified`.
 
 **3 · The money.** Two different numbers, and they must not be mixed up:
 
@@ -83,11 +84,11 @@ and it is what the rider navigates by.
 complete, the tool refuses and prints the address as it stands, what is missing, and the
 customer's phone.
 
-**This one is yours to decide** (Ali, 2026-10-22) — but you will always be asked first, with
-the cost spelled out: a failed delivery on a bad address is **~₹250 plus the outbound freight**,
-and the customer still has no parcel. The better answer is usually to **ring the number and
-take the real address** before booking. If you say ship it, it books with `--bad-address-ok`
-and the report records that you authorised it.
+**Claude stops, advises, and sends you to Ali** (Ali, 2026-11-03), with the cost spelled out:
+a failed delivery on a bad address is **~₹250 plus the outbound freight**, and the customer
+still has no parcel. The better answer is usually to **ring the number and take the real
+address** before booking. If Ali says ship it anyway, reply **confirm**: it books with
+`--bad-address-ok` and the report records that you confirmed it.
 
 Two things to know: the tag alone does not mean the address is bad — a few tagged orders are
 perfectly complete and book normally. And **the tag can never be removed** (an app on the store

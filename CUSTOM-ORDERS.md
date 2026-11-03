@@ -6,7 +6,7 @@ like any other parcel.
 
 Say it the way he said it to you:
 
-> `create an order for Rahul, 9359490050, <address>, R7 tank cover carbon, ₹2,699, ₹500 advance`
+> `create an order for Rahul, 9800000050, <address>, R7 tank cover carbon, ₹2,699, ₹500 advance`
 
 Claude builds the order, reads it back to you, and then you book it with `book 0050off`.
 
@@ -23,7 +23,7 @@ but Claude will tell you which wording it used.
 **No new product is ever created in Shopify** for a custom order. It goes on as a one-off line
 with that title and that price.
 
-**The order id is the last four digits of the phone plus `off`.** `9359490050` → `0050off`. If
+**The order id is the last four digits of the phone plus `off`.** `9800000050` → `0050off`. If
 that id already exists, it becomes `0050off2`. That one id is used everywhere — Shopify, the
 courier, the ledger — so the order can be found later.
 
