@@ -47,6 +47,7 @@ console.log(`made: ${madeUnits} units across ${ready.size} parts`
 const g = mk(await token());
 const F = `id name createdAt sourceName cancelledAt displayFinancialStatus tags note
  totalOutstandingSet{shopMoney{amount}} currentTotalPriceSet{shopMoney{amount}}
+ totalReceivedSet{shopMoney{amount}} totalRefundedSet{shopMoney{amount}}
  shippingAddress{name city province zip}
  lineItems(first:50){nodes{title unfulfilledQuantity
    variant{id sku title product{id title
@@ -60,8 +61,11 @@ for (let p = 0; p < 40; p++) {
   if (!d.orders.pageInfo.hasNextPage) break;
   cur = d.orders.pageInfo.endCursor;
 }
-const orders = all.filter(o => !o.cancelledAt && o.sourceName !== 'amazon'
-  && /^(PAID|PARTIALLY_PAID)$/.test(o.displayFinancialStatus))
+// money in, not the status word: a token order with a pending COD transaction reads PENDING
+const moneyIn = o => (Number(o.totalReceivedSet?.shopMoney?.amount) || 0)
+  - (Number(o.totalRefundedSet?.shopMoney?.amount) || 0);
+const orders = all.filter(o => !o.cancelledAt && !/^amazon/i.test(o.sourceName || '')
+  && (/^(PAID|PARTIALLY_PAID)$/.test(o.displayFinancialStatus) || moneyIn(o) > 0))
   .map(o => {
     const items = o.lineItems.nodes.filter(l => Number(l.unfulfilledQuantity) > 0).map(l => {
       const v = l.variant, pr = v && v.product;

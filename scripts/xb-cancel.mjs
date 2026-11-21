@@ -47,14 +47,24 @@ for (const o of nodes) {
 }
 if (!AWB) { console.log(`No live XpressBees fulfilment found for ${target}.`); process.exit(1); }
 if (!order) console.log(`WARNING: no Shopify fulfilment found for ${AWB} — will cancel on the courier only.`);
+// A parcel from xb-book-together.mjs carries one AWB on several orders, and every one of them has
+// to go back to unfulfilled, or an order is left claiming a dead waybill.
+const hits = order ? [{ order, ful }] : [];
+if (order) {
+  const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  const recent = (await g(`{orders(first:250,sortKey:CREATED_AT,reverse:true,query:"created_at:>=${since}"){nodes{id name displayFulfillmentStatus fulfillments(first:10){id status trackingInfo{number company}}}}}`)).orders.nodes;
+  for (const o of recent) for (const f of (o.fulfillments || []).filter(live))
+    if (f.id !== ful.id && (f.trackingInfo || []).some(t => t.number === AWB)) hits.push({ order: o, ful: f });
+}
+const names = hits.map(h => h.order.name).join(' + ');
 
 // ---- 2. what does the courier say now? ---------------------------------------
 const t0 = await xb(`/shipments2/track/${AWB}`);
 const st = t0.body?.data?.status || '?';
 const scans = (t0.body?.data?.history || []).length;
-console.log(`AWB ${AWB}${order ? '  order ' + order.name : ''}`);
+console.log(`AWB ${AWB}${order ? '  order ' + names : ''}`);
 console.log(`  courier status: ${st}  (${scans} scan(s))`);
-console.log(`  shopify: ${order ? order.displayFulfillmentStatus + ' · fulfilment ' + ful.id.split('/').pop() : '-'}`);
+for (const h of hits) console.log(`  shopify ${h.order.name}: ${h.order.displayFulfillmentStatus} · fulfilment ${h.ful.id.split('/').pop()}`);
 if (/picked|transit|out for delivery|delivered/i.test(st)) {
   console.log(`\nSTOP — this parcel has moved (${st}). A cancel fails after pickup; this is a` +
               `\n  dashboard "Request RTO" decision for the owner (XPRESSBEES-API.md A6).`);
@@ -70,13 +80,13 @@ const t1 = await xb(`/shipments2/track/${AWB}`);
 console.log(`read-back: status now "${t1.body?.data?.status || '?'}"  ${trackUrl(AWB)}`);
 
 // ---- 4. Shopify ---------------------------------------------------------------
-if (ful) {
-  const r = await g(`mutation($id:ID!){fulfillmentCancel(id:$id){fulfillment{id status} userErrors{field message}}}`, { id: ful.id });
+for (const h of hits) {
+  const r = await g(`mutation($id:ID!){fulfillmentCancel(id:$id){fulfillment{id status} userErrors{field message}}}`, { id: h.ful.id });
   const ue = r.fulfillmentCancel.userErrors || [];
-  if (ue.length) console.log(`SHOPIFY CANCEL FAILED — cancel the fulfilment by hand: ${JSON.stringify(ue)}`);
+  if (ue.length) console.log(`SHOPIFY CANCEL FAILED on ${h.order.name} — cancel the fulfilment by hand: ${JSON.stringify(ue)}`);
   else {
-    const v = (await g(`{orders(first:5,query:"name:${order.name.replace(/^#/, '')}"){nodes{name displayFulfillmentStatus}}}`)).orders.nodes.find(x => x.name === order.name);
-    console.log(`shopify: fulfilment ${r.fulfillmentCancel.fulfillment?.status} · order now ${v?.displayFulfillmentStatus}`);
+    const v = (await g(`{orders(first:5,query:"name:${h.order.name.replace(/^#/, '')}"){nodes{name displayFulfillmentStatus}}}`)).orders.nodes.find(x => x.name === h.order.name);
+    console.log(`shopify ${h.order.name}: fulfilment ${r.fulfillmentCancel.fulfillment?.status} · order now ${v?.displayFulfillmentStatus}`);
   }
 }
 
@@ -84,10 +94,10 @@ if (ful) {
 try {
   const lv = await gapi('GET', `https://sheets.googleapis.com/v4/spreadsheets/${LEDGER}/values/${encodeURIComponent('Ledger!A1:X2000')}`);
   const rows = lv.values || [];
-  const i = rows.findIndex((r, n) => n > 0 && String(r[2] || '').trim() === AWB);
-  if (i < 0) console.log('ledger: no row for this AWB — nothing updated');
-  else {
-    const now = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 23);
+  const found = rows.map((r, n) => (n > 0 && String(r[2] || '').trim() === AWB ? n : -1)).filter(n => n >= 0);
+  if (!found.length) console.log('ledger: no row for this AWB — nothing updated');
+  const now = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 23);
+  for (const i of found) {
     await gapi('POST', `https://sheets.googleapis.com/v4/spreadsheets/${LEDGER}/values:batchUpdate`,
       { valueInputOption: 'RAW', data: [
         { range: `Ledger!K${i + 1}:N${i + 1}`, values: [['XB cancelled', '', 'XB-CAN', now]] },
@@ -96,4 +106,4 @@ try {
   }
 } catch (e) { console.log('LEDGER UPDATE FAILED — set terminal=cancelled by hand: ' + e.message.slice(0, 120)); }
 
-console.log(`\n${order ? order.name : AWB} cancelled. To rebook:  node scripts/xb-book.mjs ${order ? order.name.replace(/^#/, '') : '<order>'} --ref ${order ? order.name.replace(/^#/, '') : '<order>'}-R  (dry run, then --go)`);
+console.log(`\n${order ? names : AWB} cancelled. To rebook:  node scripts/xb-book.mjs ${order ? order.name.replace(/^#/, '') : '<order>'} --ref ${order ? order.name.replace(/^#/, '') : '<order>'}-R  (dry run, then --go)`);

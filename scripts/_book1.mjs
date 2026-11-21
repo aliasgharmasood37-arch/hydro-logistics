@@ -16,10 +16,12 @@ import {gapi} from './gsheet.mjs';
 import {scoreAddress} from '../flows/address-score.js';
 const argv=process.argv.slice(2);
 const BADOK=argv.includes('--bad-address-ok');
+// --express books by air: md=E on the quote, shipping_mode Express on the shipment. Surface otherwise, always.
+const EXPRESS=argv.includes('--express');
 const ri=argv.indexOf('--ref');
 const REF_ARG=ri>=0?argv[ri+1]:null;
 if(ri>=0) argv.splice(ri,2);
-const [ID,...dims]=argv.filter(x=>!x.startsWith('--')); if(!ID){console.log('usage: _book1.mjs <order> [L B H] [--ref <ref>] [--bad-address-ok]');process.exit(1);}
+const [ID,...dims]=argv.filter(x=>!x.startsWith('--')); if(!ID){console.log('usage: _book1.mjs <order> [L B H] [--ref <ref>] [--bad-address-ok] [--express]');process.exit(1);}
 const REF=REF_ARG||ID;
 const L='1y_c5qxfqSHQ-3pqOn09c8vSbZeF7T-otz2T1QjwMaNY';
 const g=mk(await token());
@@ -42,8 +44,8 @@ const vol=BOX[0]*BOX[1]*BOX[2]/5000*1000, charge=Math.max(dead,vol), grams=Math.
 const cod=Number(o.totalOutstandingSet.shopMoney.amount), total=Number(o.currentTotalPriceSet.shopMoney.amount);
 const pay=cod>0?'COD':'Prepaid';
 const pc=(await dl(`/c/api/pin-codes/json/?filter_codes=${a.zip}`)).body?.delivery_codes?.[0]?.postal_code;
-const q=(await dl(`/api/kinko/v1/invoice/charges/.json?md=S&ss=Delivered&o_pin=400010&d_pin=${a.zip}&cgm=${Math.round(charge)}&pt=${cod>0?'COD':'Pre-paid'}&cod=${cod}`)).body?.[0];
-console.log(`${o.name} ${a.firstName} ${a.lastName} ${a.city} ${a.zip} | ${items.map(i=>i.title+' x'+i.qty).join('; ')}\n  box ${BOX.join('x')} (${boxSrc}) dead ${dead}g vol ${Math.round(vol)}g -> chargeable ${Math.round(charge)}g (${vol>dead?'volumetric':'dead'}), declare ${grams}g | ${pay} ${cod} total ${total} | pin cod=${pc?.cod} remarks="${pc?.remarks||''}" | surface ${q?.zone} Rs ${q?.total_amount}`);
+const q=(await dl(`/api/kinko/v1/invoice/charges/.json?md=${EXPRESS?'E':'S'}&ss=Delivered&o_pin=400010&d_pin=${a.zip}&cgm=${Math.round(charge)}&pt=${cod>0?'COD':'Pre-paid'}&cod=${cod}`)).body?.[0];
+console.log(`${o.name} ${a.firstName} ${a.lastName} ${a.city} ${a.zip} | ${items.map(i=>i.title+' x'+i.qty).join('; ')}\n  box ${BOX.join('x')} (${boxSrc}) dead ${dead}g vol ${Math.round(vol)}g -> chargeable ${Math.round(charge)}g (${vol>dead?'volumetric':'dead'}), declare ${grams}g | ${pay} ${cod} total ${total} | pin cod=${pc?.cod} remarks="${pc?.remarks||''}" | ${EXPRESS?'EXPRESS':'surface'} ${q?.zone} Rs ${q?.total_amount}`);
 if(!pc){console.log('PINCODE NOT SERVICEABLE - stop');process.exit(1);}
 if(pc.remarks){console.log('EMBARGO - stop');process.exit(1);}
 // Bad-address gate. An RTO costs about Rs 250 plus the outbound freight, and a parcel sent to
@@ -74,7 +76,7 @@ const payload={shipments:[{name:`${a.firstName||''} ${a.lastName||''}`.trim(),ad
   phone:(a.phone||o.phone||'').replace(/\D/g,'').slice(-10),order:REF,payment_mode:pay,cod_amount:String(cod),total_amount:String(total),
   products_desc:items.map(i=>`${i.title} x${i.qty}`).join('; ').slice(0,150),quantity:String(items.reduce((s,i)=>s+i.qty,0)),weight:String(grams),
   shipment_length:String(BOX[0]),shipment_width:String(BOX[1]),shipment_height:String(BOX[2]),
-  seller_gst_tin:'27AATFH6253R1ZC',hsn_code:'87141090',shipping_mode:'Surface',seller_name:'Hydro Customs'}],pickup_location:{name:'Hydro Customs'}};
+  seller_gst_tin:'27AATFH6253R1ZC',hsn_code:'87141090',shipping_mode:EXPRESS?'Express':'Surface',seller_name:'Hydro Customs'}],pickup_location:{name:'Hydro Customs'}};
 const j=await (await fetch('https://track.delhivery.com/api/cmu/create.json',{method:'POST',headers:{'Authorization':`Token ${env.DELHIVERY_API_TOKEN}`,'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:'format=json&data='+encodeURIComponent(JSON.stringify(payload))})).json();
 const pk=j.packages?.[0]; console.log(`Delhivery ${pk?.status} AWB ${pk?.waybill||'-'} remarks=${JSON.stringify(pk?.remarks)}`);
 if(pk?.status!=='Success'){console.log('ghost check:',JSON.stringify((await dl(`/api/v1/packages/json/?ref_ids=${REF}`)).body).slice(0,80));process.exit(1);}
@@ -86,7 +88,7 @@ const sh=(await dl(`/api/v1/packages/json/?ref_ids=${REF}`)).body?.ShipmentData?
 console.log(`verify: AWB ${sh?.AWB} ${st.Status}/${st.StatusType} ${st.StatusCode} cod ${sh?.CODAmount} inv ${sh?.InvoiceAmount}`);
 const ts=(st.StatusDateTime||sh.PickUpDate).slice(0,23);
 const row=[ID,o.name,pk.waybill,ts,pay,String(cod),BOX.join('x'),String(grams),(charge/1000).toFixed(2),ful,st.Status,st.StatusType,st.StatusCode,ts,'0','','','0','',`${a.firstName||''} ${a.lastName||''}`.trim(),(a.phone||o.phone||'').replace(/\D/g,'').slice(-10),a.city,a.zip,
-  `cod_amount=totalOutstandingSet ${cod}, total_amount=currentTotalPriceSet ${total}. ${boxSrc} ${BOX.join('x')}. Declared 70% of volumetric. Surface.${REF!==ID?' Booked under ref '+REF+' (original ref held a dead X-PNP waybill).':''}`];
+  `cod_amount=totalOutstandingSet ${cod}, total_amount=currentTotalPriceSet ${total}. ${boxSrc} ${BOX.join('x')}. Declared 70% of volumetric. ${EXPRESS?'Express':'Surface'}.${REF!==ID?' Booked under ref '+REF+' (original ref held a dead X-PNP waybill).':''}`];
 const res=await gapi('POST',`https://sheets.googleapis.com/v4/spreadsheets/${L}/values/${encodeURIComponent('Ledger!A1:X1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{values:[row]});
 console.log('ledger:',res.updates?.updatedRange);
 const link=(await dl(`/api/p/packing_slip?wbns=${pk.waybill}&pdf=true&pdf_size=4R`)).body?.packages?.[0]?.pdf_download_link;

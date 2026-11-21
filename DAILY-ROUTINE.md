@@ -47,13 +47,12 @@ Sections, in this order:
 
 | Section | What it is |
 |---|---|
-| **REMOVE THE AWB — part-paid** | The customer paid the ₹49/₹99 token. **Book these.** The rider collects the balance shown |
+| **REMOVE THE AWB — part-paid** | The customer paid a token, whatever the amount (₹49, ₹99, ₹494…). **Book these.** The rider collects the balance shown |
 | **REMOVE THE AWB — fully prepaid** | Already paid in full. **Book these.** Collect nothing |
-| **CALL TO CONFIRM — COD** | Parts are made but the customer has not confirmed. **Never booked from this list.** They need the verification call first |
 | **MULTIPACK — all parts ready, needs the packed carton** | Every part is made. One row per product, so you know what goes in the box. Pack it, **measure the carton**, then book it with those dimensions |
-| **MULTIPACK — parts ready, COD not verified** | As above, but the call has to happen first |
 | **MULTIPACK ADVICE — make these parts** | The orders that are only a part or two short, closest first, with `→ MAKE 2 x winglet` lines. **This is what to tell the workshop to build next** — each one releases a whole paid order |
 | **SHORT — waiting on stock** | Single-item orders with the part not made yet |
+| **NOT ON DELHIVERY — check XpressBees** | Delhivery refuses the pincode, but that list only asked Delhivery. Run `node scripts/xb-book.mjs <order>` (dry run) before calling it unshippable |
 | **⚠ BAD ADDRESS** | The address is known to be incomplete. Ring and fix it first. If you ask to ship it anyway, Claude will spell out the cost, give its advice, tell you to check with Ali, and book only when you reply **confirm** — `CLAUDE.md` §3 |
 | **TOTALS** | Freight and COD for the whole list |
 

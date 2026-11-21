@@ -117,7 +117,8 @@ costs either way, and the one question he has to answer.
    value is its current Total (`currentTotalPriceSet`). Never the original total, never
    "it says PAID" — `PARTIALLY_PAID` contains the word PAID and would ship the parcel for free.
 3. **Quote `max(dead weight, L×B×H/5000)` out loud before creating anything.** Say both numbers
-   and which one is charged.
+   and which one is charged. A product at 0 g does not stop the booking: its dead weight is taken
+   as 70% of volumetric, and the script says so.
 4. **Check it is not already booked** before creating — Shopify tracking first, then the
    courier. Neither courier rejects a duplicate order id on its own: Delhivery silently books a
    second parcel and charges for it, and XpressBees only refuses one because every booking

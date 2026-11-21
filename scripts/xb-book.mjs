@@ -85,9 +85,15 @@ if(dims.length===3){
 if(box.some(x=>!(x>0))) stop('bad box '+box.join('x'));
 if(box.some(x=>!Number.isInteger(x))){   // XpressBees refuses decimals ("must contain an integer") — nearest cm, said out loud
   const r=box.map(Math.round); boxSrc+=`; ${box.join('x')} sent as ${r.join('x')}, XpressBees takes whole cm only`; box=r;}
-const deadG=opt('--g')?Number(opt('--g')):(items.reduce((s,i)=>s+i.g,0)||catW);
-if(!(deadG>0)) stop('no dead weight on the products — pass --g <grams>');
-const volG=box[0]*box[1]*box[2]/5, chargeG=Math.max(deadG,volG);
+const volG=box[0]*box[1]*box[2]/5;
+// A 0 g product never stops a booking (owner, 2026-11-05): the package's dead weight is taken as
+// 70% of its volumetric weight. One line at 0 g is enough, because then the sum is not the
+// package's real weight. --g and a measured catalogue weight still win: they are real numbers.
+if(opt('--g')&&!(Number(opt('--g'))>0)) stop('--g needs a weight in grams, above zero');
+const sumG=items.reduce((s,i)=>s+i.g,0)||catW;
+const deadEst=!opt('--g')&&!catW&&items.some(i=>!(i.g>0));
+const deadG=opt('--g')?Number(opt('--g')):deadEst?Math.max(sumG,Math.round(volG*0.7)):sumG;
+const chargeG=Math.max(deadG,volG);
 const declG=Math.round(Math.max(deadG,volG*0.8));   // owner rule: declare 80% of volumetric, never below the real weight
 
 // 4. Consignee
@@ -138,7 +144,7 @@ const ref=opt('--ref')||bare;
 
 console.log(`${o.name} · ${name} · ${phone} · ${a.city} ${pin}${offline?' · custom/offline order':''}`);
 items.forEach(i=>console.log(`  ${i.title} x${i.qty}  ${rs(i.price.toFixed(2))}`));
-console.log(`  box ${box.join('x')} cm (${boxSrc}) · dead ${Math.round(deadG)} g · volumetric ${Math.round(volG)} g · chargeable ${Math.round(chargeG)} g (${volG>deadG?'volumetric':'dead'} dominates) · declare ${declG} g`);
+console.log(`  box ${box.join('x')} cm (${boxSrc}) · dead ${Math.round(deadG)} g${deadEst?' (0 g in Shopify, so 70% of volumetric)':''} · volumetric ${Math.round(volG)} g · chargeable ${Math.round(chargeG)} g (${volG>deadG?'volumetric':'dead'} dominates) · declare ${declG} g`);
 console.log(`  ${prepaid?'PREPAID, collect ₹0':`COD, collect ${rs(cod)}`} · order total ${rs(total)}${verified?'':' · NOT COD-verified (--unverified given)'}`);
 rows.forEach(r=>console.log(`  ${r===pick?'->':'  '} [${String(r.id).padEnd(5)}] ${String(r.name).padEnd(30)} ${rs(r.total_charges)}  (freight ${r.freight_charges} + cod ${r.cod_charges}, chargeable ${r.chargeable_weight} g)`));
 if(!pick) stop(`XpressBees cannot serve ${pin} ${qb.payment_type} with the allowed services (${JSON.stringify(qr.body).slice(0,160)}) — book on Delhivery instead: playbooks/AWB.md`);
@@ -185,7 +191,7 @@ console.log(`Shopify: ${v?.displayFulfillmentStatus} · ${(v?.fulfillments||[]).
 const now=new Date(Date.now()+5.5*3600e3).toISOString().slice(0,23);
 const row=[bare,o.name,AWB,now,prepaid?'Prepaid':'COD',String(cod),box.join('x'),String(declG),(chargeG/1000).toFixed(2),ful?.id?.split('/').pop()||'',
   `XB ${t?.status||d.status}`,'',`XB-${t?.history?.[0]?.status_code||'PP'}`,now,'0','','','0','',name,phone,a.city,pin,
-  `XpressBees · ${d.courier_name} (id ${d.courier_id}) · quote ${rs(pick.total_charges)} · cod_amount=totalOutstandingSet ${cod}, total_amount=currentTotalPriceSet ${total}. ${boxSrc} ${box.join('x')}. Declared 80% of volumetric. Label ${d.label||'-'}`];
+  `XpressBees · ${d.courier_name} (id ${d.courier_id}) · quote ${rs(pick.total_charges)} · cod_amount=totalOutstandingSet ${cod}, total_amount=currentTotalPriceSet ${total}. ${boxSrc} ${box.join('x')}. Declared 80% of volumetric.${deadEst?' Dead weight 70% of volumetric, 0 g in Shopify.':''} Label ${d.label||'-'}`];
 try{const res=await gapi('POST',`https://sheets.googleapis.com/v4/spreadsheets/${LEDGER}/values/${encodeURIComponent('Ledger!A1:X1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{values:[row]});
   console.log('ledger: '+res.updates?.updatedRange);}
 catch(e){console.log('LEDGER WRITE FAILED — add this row by hand: '+JSON.stringify(row)+'\n  '+e.message);}
