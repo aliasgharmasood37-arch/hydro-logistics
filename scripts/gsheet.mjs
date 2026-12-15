@@ -39,7 +39,19 @@ export async function gapi(method,url,body=null){
        {id:'req',name:'Call',type:'n8n-nodes-base.httpRequest',typeVersion:4.2,position:[240,0],
         parameters:params,credentials:CRED}],
       connections:{Hook:{main:[[{node:'Call',type:'main',index:0}]]}},settings:{}};
-    const j=await (await fetch(`${B}/workflows`,{method:'POST',headers:H,body:JSON.stringify(wf)})).json();
+    // A network/TLS failure here used to surface as a bare "fetch failed / SSL alert 80", which the
+    // desk read as "Ali's server is broken" for three weeks (Nov-Dec 2026). It was its own .env still
+    // pointing at the expired n8n address. Name the address tried, so the first check is the .env.
+    let created;
+    try{ created=await fetch(`${B}/workflows`,{method:'POST',headers:H,body:JSON.stringify(wf)}); }
+    catch(err){
+      const why=err.cause?.code||err.cause?.message||err.message;
+      throw new Error(`cannot reach n8n at ${new URL(B).host} - that address comes from N8N_BASE_URL `
+        +`in the .env (${why}). Check that address before anything else: when Ali moves n8n, an old `
+        +`.env keeps the old address and fails exactly like this (TLS "alert 80", ENOTFOUND, `
+        +`ECONNREFUSED). Ask him for the current .env. The parcel itself is unaffected.`);
+    }
+    const j=await created.json();
     if(!j.id) throw new Error('n8n create failed: '+JSON.stringify(j).slice(0,300));
     wfId=j.id;
     await fetch(`${B}/workflows/${wfId}/activate`,{method:'POST',headers:H});
